@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satoshi Blockchain Activity Explorer</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f9f8f6;--ink:#111315;--slate:#1e293b;--muted:#565e68;--line:#d8d8d4;--amber:#d96b16;--red:#b91c1c}
+body{background:var(--paper);color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;margin:0}
+main{width:min(1240px,91%);margin:auto;padding:38px 0 80px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,3.3vw,49px);line-height:1.09;letter-spacing:-.049em;font-weight:650}h2{font-size:25px;letter-spacing:-.035em;line-height:1.25}h3{font-size:19px;letter-spacing:-.02em}
+p,small,.muted{color:var(--muted)}header p{font-size:17px;margin:10px 0 25px}
+.metrics{display:grid;grid-template-columns:1.12fr 1fr 1.34fr .72fr;border-block:1px solid #bcbdbb;padding:20px 0}
+.metrics div+div{padding-left:clamp(12px,2.5vw,40px);border-left:1px solid var(--line)}
+.metrics b,code,.mono,td,.count{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.metrics b{display:block;font-size:clamp(20px,2vw,30px);letter-spacing:-.055em;line-height:1.22}
+.metrics span{font-size:.62em;letter-spacing:0}.metrics small{display:block;margin-top:5px;font-size:14px}
+section{padding-top:30px}.row,.legend,.actions,.jumps,nav,.pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row,.pager{justify-content:space-between}
+.legend{font-size:13px;gap:20px;color:var(--muted)}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--amber)}.legend span:nth-child(2) i{background:#bac0c6}.legend span:last-child i{background:white;border:2px solid var(--red)}
+button,select,input{font:inherit;color:var(--slate)}button,select{cursor:pointer;background:none;border:0;padding:0}button:hover{color:#000;text-decoration:underline}button:disabled{opacity:.4;pointer-events:none}
+.actions{margin:16px 0 11px;gap:8px}.actions button,.jumps button,select,.pager button{font-size:13px;border:1px solid #cdd0d2;padding:7px 13px;border-radius:22px;line-height:1.3}
+.actions button{display:flex;gap:7px;align-items:center}.actions button[aria-pressed=true]{background:var(--slate);color:white;border-color:var(--slate)}.actions button[aria-pressed=false] svg{visibility:hidden}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+canvas{width:100%;display:block;height:300px}#plot{cursor:crosshair;touch-action:pan-y}
+#inspector{border-top:1px solid var(--line);margin-top:12px;padding-top:24px;scroll-margin-top:8px}
+form{display:flex;align-items:center;margin:15px 0 11px;background:white;border:1px solid #939aa1;border-radius:6px;padding:0 15px;gap:11px}form svg{width:21px;height:21px;color:var(--muted);flex:none}
+input{background:none;border:0;width:100%;height:49px;min-width:0;outline:none;font-size:16px}form:focus-within{outline:2px solid var(--slate)}
+.jumps{gap:7px}.jumps button{padding:6px 11px;background:#fff}.jumps button[aria-current=true]{border-color:var(--slate);background:#e9edf1}.jumps code{font-weight:600}
+#result{margin:23px 0 12px;padding:21px 0;border-top:1px solid var(--line)}
+.bad{color:var(--red)}.verdict{font-size:14px;font-weight:600;letter-spacing:.01em}
+.detail{display:grid;grid-template-columns:1.15fr 1fr;gap:5%;margin:16px 0}.detail p{color:#30363e;max-width:65ch}
+.chain{display:flex;justify-content:space-between;align-items:center;text-align:center;gap:5px;margin-top:8px}.chain b{display:block;font-size:20px}.chain button{font-family:Menlo,monospace;font-size:13px}.chain svg{width:22px;height:18px;color:#737980}
+.fields{display:grid;grid-template-columns:1fr .6fr .55fr 1.65fr;gap:14px;padding:15px 0;border-block:1px solid var(--line)}
+small{display:block;font-size:13px;margin-bottom:4px}code{font-size:14px;overflow-wrap:anywhere}details{margin-top:12px}summary{cursor:pointer;font-size:14px;color:var(--slate)}details small{margin-top:9px}
+nav{border-bottom:1px solid #adb1b4;gap:30px}nav button{padding:12px 0;font-size:17px;font-weight:550;color:var(--muted)}nav button[aria-selected=true]{color:var(--ink);box-shadow:0 2px var(--ink)}
+#view{margin-top:22px}.scroll{overflow:auto;margin-top:16px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:14px}th{font-weight:550;color:var(--muted);font-size:13px}td,th{padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}td:nth-last-child(-n+2),#view.spend td:nth-child(5),.sans{font-family:inherit}
+tbody tr:hover{background:#efefec}td button,.link{text-decoration:underline;text-underline-offset:3px}.pager{margin-top:16px}.row .pager{margin-top:0}.pager span{font-size:14px}
+#view p{margin:8px 0 18px}.trail{max-width:760px;margin:18px 0}.trail b{font-size:22px}
+.lane{display:grid;grid-template-columns:40px 1fr 95px 210px;gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.bar{background:var(--amber);height:12px}.lane button{text-align:right}#share{height:235px;margin:14px 0}.sub{margin-top:26px}
+#matches{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px}#matches:empty{display:none}
+@media(max-width:950px){.metrics{grid-template-columns:1fr 1fr;gap:18px 0}.metrics div:nth-child(3){border:0;padding:0}.fields{grid-template-columns:1fr 1fr}.detail{grid-template-columns:1fr;gap:15px}nav{gap:15px}nav button{font-size:15px}}
+@media(max-width:620px){
+main{padding-top:23px;width:91.5%}h1{font-size:33px}h2{font-size:22px}header p{font-size:15px;margin:9px 0 17px}.metrics{grid-template-columns:54% 46%;padding:15px 0;gap:15px 0}.metrics small{font-size:12px;line-height:1.35;margin:4px 6px 0 0}.metrics b{font-size:clamp(16px,4.8vw,21px)}.metrics div+div{padding-left:14px}
+section{padding-top:21px}.legend{gap:11px;font-size:12px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 6px}.actions button{font-size:12px;justify-content:center;padding:8px 1px;gap:3px}.actions svg{width:12px}canvas{height:268px}
+#inspector{padding-top:18px;margin-top:5px}form{margin-top:12px;padding:0 10px;gap:6px}input{height:45px}.jumps button{font-size:12px;padding:7px 9px}.jumps code{font-size:12px}
+nav{display:grid;grid-template-columns:.83fr 1.4fr 1fr;gap:8px}nav button{height:100%;font-size:14px;line-height:1.35}
+.fields{grid-template-columns:1fr 1fr}.fields div:first-child,.fields div:last-child{grid-column:span 2}.lane{grid-template-columns:24px 1fr 46px 124px;gap:8px;font-size:12px}.lane code,.trail code{font-size:12px}.trail b{font-size:15px}.chain svg{width:16px}select{max-width:100%}.scroll{margin-right:-4vw}
+}
+</style>
+<main>
+<header><h1>Satoshi Blockchain Activity Explorer</h1>
+<p>Interactive audit of Bitcoin blocks 0 through 55,000, early spends, and five mining lanes.</p>
+<div class="metrics">
+<div><b>1,116,702.49 <span>BTC</span></b><small>22,334 unspent rewards</small></div>
+<div><b>+20,800 <span>BTC</span></b><small>Unspent vs. BenSig list</small></div>
+<div><b>1 / 350</b><small>Spring 2010 spent vs. 3,366 / 3,993 others</small></div>
+<div><b>58</b><small>Early spends audited</small></div>
+</div></header>
+<section>
+<div class="row"><h2>Mining lanes</h2><div class="legend"><span><i></i>22,368 Patoshi blocks</span><span><i></i>Other blocks</span><span><i></i>False alarms</span></div></div>
+<div class="actions" id="layers"></div>
+<canvas id="plot" aria-label="Nonce byte by block height. Five Patoshi lanes end between June 2009 and May 2010."></canvas>
+</section>
+<section id="inspector"><h2>Block inspector</h2>
+<form><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Search block height, address, or txid" placeholder="Search block height (e.g. 30178, 9, 54316, 2817), address, or txid..." autocomplete="off" spellcheck="false"></form>
+<div class="jumps" id="jumps"></div><div id="matches" role="status"></div><div id="result"></div>
+</section>
+<nav aria-label="Audit views" role="tablist"><button>Ledger &amp; Filters</button><button>Early Spends &amp; Hal Finney Trail</button><button>5-Lane Shutdown Timeline</button></nav>
+<div id="view"></div>
+</main>
+<script src="ledger_data.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), num=n=>n.toLocaleString('en-US'), hash=n=>'#'+num(n);
+const [raw,addresses,transactions,fees,spends,removals,gaps,disputed,payments]=ledgerData;
+const buf=new DataView(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer),ids=atob(transactions),addr=addresses.split(' ');
+const labels=['EXCLUDED','PATOSHI_HIGH','PATOSHI_MED','BORDERLINE','GENESIS'],grades={A:'Documented',B:'Plausible',C:'Likely external',D:'Unresolved'};
+const blocks=[],ledger=[],main=[],lanes=[0,2,3,4,5],byLane={},months={},index=new Map(),audit=new Map(spends.map(s=>[s[0],s]));
+function add(key,h){if(!key)return;if(!index.has(key))index.set(key,new Set());index.get(key).add(h)}
+let t=1231006505,j=0,prev;
+for(let h=0;h<=55000;h++){
+ const p=h*7,f=buf.getUint8(p+5),type=f&7,b=buf.getUint8(p+4),slot=Math.floor(b*256/2500)+Number(!!(f&64));
+ t+=gaps[h]??buf.getInt16(p,true);
+ const date=new Date(t*1000).toISOString().slice(0,19).replace('T',' '),month=date.slice(0,7);
+ const r={h,date,b,en:buf.getUint16(p+2,true),run:buf.getUint8(p+6),lane:h?'S'+slot:'None',type,main:type===1||type===2,added:!!(f&16)&&!(h in removals),reward:fees[h]||50,status:h?(f&32?'Spent':'Unspent'):'Unspendable',prev,anchor:!!(f&128),sp:audit.get(h)};
+ if(f&8){
+  r.addr=addr[j];r.tx=Array.from(ids.slice(j*32,++j*32),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+  add(r.addr,h);add(r.tx,h);
+ }
+ if(r.sp){add(r.sp[3],h);add(r.sp[7],h);r.status='Spent'}
+ blocks.push(r);if(type)ledger.push(r);
+ const monthData=months[month]??={all:0,count:0};if(h)monthData.all++;
+ if(r.main){main.push(r);prev=r;(byLane[r.lane]??=[]).push(r);monthData.count++}
+}
+for(const [h,id] of Object.entries(payments))if(h!=="170")add(id,+h);
+let next;for(let h=55000;h>=0;h--){blocks[h].next=next;if(blocks[h].main)next=blocks[h]}
+const presets=[[30178,'Dec 5 false alarm'],[3654,'May 2020'],[9,'Hal Finney'],[14450,'May 2010 co-spend'],[2817,'2.01 BTC fee'],[54316,'Final block']];
+const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h20m-7-7 7 7-7 7"/></svg>';
+const jump=h=>'<button class="link" data-h="'+h+'">'+hash(h)+'</button>';
+$('#jumps').innerHTML=presets.map(([h,a])=>'<button data-h="'+h+'"><code>'+hash(h)+'</code> ('+a+')</button>').join('');
+const notes={
+ 30178:'S5 ended on June 25, 2009, nearly six months before this block. Its extraNonce of 123 exceeds both neighboring counters. The December 5, 2026 spend came from a reward outside the pattern.',
+ 3654:'The nonce falls in S3, but the extraNonce drops to 477 between 2,367 and 2,372. The May 20, 2020 spend does not match Satoshi’s mining run.',
+ 9:'This S4 reward funded the documented 10 BTC payment to Hal Finney in block #170 on January 12, 2009.',
+ 14450:'The counter fits the mining run. On May 17, 2010, this reward and nine BenSig rewards funded a single 500 BTC transaction.',
+ 2817:'This reward matches the mining pattern and includes 2.01 BTC in fees above the 50 BTC subsidy.',
+ 54316:'The last accepted S0 block ends the final run on May 3, 2010, 15 blocks after S2 stopped.',
+ 0:'The genesis reward never entered the spendable set. It is outside the five mining lanes.'
+};
+function reason(r){
+ if(notes[r.h])return notes[r.h];
+ if(disputed[r.h])return disputed[r.h].replace('Competing-track veto despite ordered adjacent counters.','The counter follows a competing sequence despite fitting between the two adjacent values.')+' The block falls outside the accepted mining runs.';
+ if(r.type===3)return 'The counter partly fits a mining run but falls below the medium confidence threshold. This reward is outside the main total.';
+ if(r.main)return r.lane+' was active during run '+r.run+'. '+(r.anchor?'The final nonce byte is at least 64 and the block passed the run checks.':'The counter fits the timing of this run at '+(r.type===1?'high':'medium')+' confidence.');
+ const lane=byLane[r.lane];
+ if(!lane)return 'The nonce falls outside the five mining lanes.';
+ if(removals[r.h]==='mono_drop')return 'The counter reverses direction within the run and fails the sequence check.';
+ if(removals[r.h]==='retired'||r.h>lane.at(-1).h)return r.lane+' had stopped by this height. Its last accepted reward was '+hash(lane.at(-1).h)+'.';
+ return 'The nonce falls in '+r.lane+', but the counter and timing do not establish a match to an accepted run.';
+}
+let selected;
+function inspect(r){
+ if(selected===r)return;
+ selected=r;
+ for(const b of $('#jumps').children)b.setAttribute('aria-current',+b.dataset.h===r.h);
+ const chain=[r.prev,r,r.next].map(x=>x?'<div class="mono '+(x===r&&!r.main?'bad':'')+'"><b>'+num(x.en)+'</b>'+(x===r?hash(x.h):jump(x.h))+'</div>':'<small>None</small>').join(arrow);
+ const s=r.sp;
+ $('#result').innerHTML='<div class="row"><h2>Block '+hash(r.h)+'</h2><span class="verdict '+(!r.type?'bad':'')+'">'+labels[r.type]+'</span></div>'+
+ '<div class="detail"><div><small>Lane '+r.lane+' · Nonce byte '+r.b+(r.h in removals?' · BenSig removal':r.added?' · '+(r.h>49973?'Spring 2010':'Earlier addition'):'')+'</small><p>'+reason(r)+'</p></div><div><small>extraNonce with nearest accepted blocks</small><div class="chain">'+chain+'</div></div></div>'+
+ '<div class="fields"><div><small>Mined (UTC)</small><code>'+r.date+'</code></div><div><small>Reward</small><code>'+r.reward+' BTC</code></div><div><small>Dec 19, 2026</small><strong class="'+(r.status==='Spent'?'bad':'')+'">'+r.status+'</strong></div><div><small>Bitcoin address</small>'+(r.addr?'<code>'+r.addr+'</code>':'Outside the address index')+'</div></div>'+
+ (r.tx?'<details><summary>Transaction IDs'+(s?' and spend evidence':'')+'</summary><small>Coinbase transaction</small><code>'+r.tx+'</code>'+(payments[r.h]?'<small>January 2009 payment in this block</small><code>'+payments[r.h]+'</code>':'')+(s?'<small>'+grades[s[1]]+' · '+s[5]+' · Block '+hash(s[4])+' · '+s[6]+' inputs</small><code>'+s[3]+'</code><small>First destination</small><code>'+s[7]+'</code><p>'+s[8]+'</p>':'')+'</details>':'');
+ draw();
+}
+const input=$('input');
+function search(){
+ const q=input.value.trim(),n=q.replace(/^#/,'').replaceAll(',','');
+ const hits=/^\d{1,5}$/.test(n)&&blocks[+n]?[+n]:[...(index.get(/^[a-f0-9]{64}$/i.test(q)?q.toLowerCase():q)||[])];
+ $('#matches').innerHTML=!q?'':!hits.length?'No matching height, address or transaction.':hits.length>1?'Matching rewards '+hits.map(jump).join(''):'';
+ if(hits.length)inspect(blocks[hits[0]]);
+ else if(q){selected=null;$('#result').innerHTML='';$('#jumps [aria-current=true]')?.removeAttribute('aria-current');draw()}
+}
+input.oninput=search;$('form').onsubmit=e=>{e.preventDefault();search()};
+function choose(h,scroll=false){input.value='';$('#matches').innerHTML='';inspect(blocks[h]);if(scroll)$('#inspector').scrollIntoView()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){choose(+b.dataset.h,!!b.closest('#view'));if(b.hasAttribute('data-evidence'))$('details').open=true}});
+const canvas=$('#plot'),layers=[true,true,true,true,true];
+const toggles=['BenSig cutoff #49,973','Spring 2010 tail +350','Lane shutdown dates','Dec 5 false alarm #30,178','May 2020 #3,654'];
+$('#layers').innerHTML=toggles.map(s=>'<button aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-9"/></svg>'+s+'</button>').join('');
+Array.from($('#layers').children).forEach((b,i)=>b.onclick=()=>{layers[i]=!layers[i];b.setAttribute('aria-pressed',layers[i]);paint()});
+function surface(el){
+ const w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;
+ el.width=Math.round(w*d);el.height=Math.round(h*d);
+ const c=el.getContext('2d');c.scale(d,d);c.textBaseline='middle';c.font='12px Menlo, monospace';return {c,w,h,d}
+}
+const cache=document.createElement('canvas'),amber='#d96b16',red='#b91c1c',ink='#1e293b',gray='#555e69',paper='#f9f8f6';
+let X,Y,ctx,targets;
+function line(c,x,y,a,b,color='#d9dad9'){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=color;c.stroke()}
+function ring(c,x,y,color){c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fillStyle=paper;c.fill();c.lineWidth=2;c.strokeStyle=color;c.stroke();c.lineWidth=1}
+function paint(){
+ const {c,w,h,d}=surface(canvas),mobile=w<600,l=mobile?29:40,right=w-(mobile?19:32),top=30,base=h-43;
+ ctx=c;targets=[];
+ X=n=>l+(right-l)*n/55000;Y=n=>base-(base-top)*n/64;
+ const x=X,y=Y;
+ c.fillStyle='#f9e9d8';if(layers[1])c.fillRect(x(50878),top,x(54316)-x(50878),base-top);
+ c.fillStyle=gray;c.font='12px -apple-system, sans-serif';c.fillText('Nonce byte',0,12);
+ c.font=(mobile?10:12)+'px Menlo, monospace';c.textAlign='right';
+ for(let i=0;i<=64;i+=16){line(c,l,y(i),right,y(i));c.fillText(i,l-9,y(i))}
+ c.textAlign='center';
+ for(let i of mobile?[0,10000,20000,30000,40000,55000]:Array.from({length:12},(_,i)=>i*5000)){
+  line(c,x(i),base,x(i),base+5,'#92989b');c.fillText(num(i),x(i),base+16)
+ }
+ c.font='12px -apple-system, sans-serif';c.fillText('Block height',(l+right)/2,h-5);
+ for(const group of [blocks,main]){
+  const pat=group===main,size=pat?(mobile?1.25:1.85):1.45;
+  c.fillStyle=pat?'rgba(217,107,22,.76)':'rgba(120,133,145,.32)';
+  for(const r of group){
+   if(r.b>64||(!pat&&r.main))continue;
+   c.fillRect(x(r.h)-size/2,y(r.b)-size/2,size,size)
+  }
+ }
+ if(layers[0]){
+  c.setLineDash([4,3]);line(c,x(49973),top-4,x(49973),base,ink);c.setLineDash([]);
+  c.textAlign='right';c.fillStyle=ink;c.fillText('BenSig cutoff',x(49973)+2,12)
+ }
+ function label(r,str,xx,yy,color,align){
+  c.font='600 '+(mobile?10:12)+'px -apple-system, sans-serif';c.textAlign=align;
+  const width=c.measureText(str).width;
+  c.fillStyle=paper;c.fillRect(xx-(align==='right'?width:0)-3,yy-8,width+6,16);
+  c.fillStyle=color;c.fillText(str,xx,yy);targets.push([r,x(r.h),y(r.b),xx-(align==='right'?width:0),yy,width])
+ }
+ if(layers[2])for(const i of [5,4,3,2,0]){
+  const r=byLane['S'+i].at(-1),end=i===2||i===0,yy=y([13,0,34,34,44,mobile?61:54][i]);
+  const str='S'+i+' · '+(['May 3, 2010','','May 3, 2010','Oct 24, 2009','Aug 14, 2009','Jun 25, 2009'][i]);
+  const xx=end?x(r.h)-10:x(r.h)+10;
+  line(c,x(r.h),y(r.b),xx,yy,ink);ring(c,x(r.h),y(r.b),ink);
+  label(r,mobile?str.replace(', 2009','').replace(', 2010',''):str,xx,yy,ink,end?'right':'left')
+ }
+ for(const [i,n] of [[3,30178],[4,3654]])if(layers[i]){
+  const r=blocks[n];ring(c,x(n),y(r.b),red);
+  label(r,hash(n),x(n)+9,y(r.b),red,'left')
+ }
+ cache.width=canvas.width;cache.height=canvas.height;cache.getContext('2d').drawImage(canvas,0,0);draw()
+}
+function draw(){
+ if(!ctx)return;
+ ctx.save();ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(cache,0,0);ctx.restore();
+ if(selected&&![30178,3654].includes(selected.h)&&selected.b<=64&&!targets.some(([r])=>r===selected))ring(ctx,X(selected.h),Y(selected.b),ink)
+}
+function nearest(e){
+ const x=e.offsetX,y=e.offsetY;
+ for(const [r,a,b,l,t,w] of targets)if(Math.hypot(a-x,b-y)<9||(x>=l&&x<=l+w&&Math.abs(t-y)<9))return r;
+ let best=8,hit;
+ for(const r of main){const dx=X(r.h)-x;if(Math.abs(dx)>best)continue;const dist=Math.hypot(dx,Y(r.b)-y);if(dist<best){best=dist;hit=r}}
+ return hit
+}
+canvas.onpointermove=e=>{if(e.pointerType!=='mouse'||input.value)return;const r=nearest(e);if(r&&r!==selected)choose(r.h)};
+canvas.onclick=e=>{const r=nearest(e);if(r)choose(r.h,true)};
+const filters={'All 22,430':ledger,'Spring 2010 +350':main.filter(r=>r.added&&r.h>49973),'Earlier additions +222':main.filter(r=>r.added&&r.h<=49973),'BenSig removals -157':Object.keys(removals).map(h=>blocks[h]),'Fee blocks':ledger.filter(r=>r.reward>50)};
+filters['Disputed exclusions (52)']=Object.keys(disputed).map(h=>blocks[h]);
+for(const id of lanes)filters['Lane S'+id]=byLane['S'+id];
+const view=$('#view'),tabs=[...document.querySelectorAll('nav button')];
+let tab=0,page=0,filter=0,grade=0;
+function select(options,active,name){return '<select aria-label="'+name+'">'+options.map((v,i)=>'<option '+(active===i?'selected':'')+'>'+v+'</option>').join('')+'</select>'}
+function table(cols,rows){return '<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function render(){
+ view.className=tab===1?"spend":"";
+ tabs.forEach((b,i)=>{b.setAttribute('role','tab');b.setAttribute('aria-selected',i===tab)});
+ if(!tab){
+  const rows=Object.values(filters)[filter],start=page*50,end=Math.min(rows.length,start+50);
+  const pager='<div class="pager"><button class="back" '+(!page?'disabled':'')+'>Previous</button><span>'+num(start+1)+' to '+num(end)+' of '+num(rows.length)+'</span><button class="forward" '+(end===rows.length?'disabled':'')+'>Next</button></div>';
+  view.innerHTML='<div class="row">'+select(Object.keys(filters),filter,'Ledger filter')+pager+'</div>'+table(['Block','Mined (UTC)','Lane','extraNonce','Reward (BTC)','Classification','Status'],rows.slice(start,end).map(r=>[jump(r.h),r.date,r.lane,num(r.en),r.reward,labels[r.type],'<span class="'+(r.status==='Spent'?'bad':'')+'">'+r.status+'</span>']))+pager;
+  $('select').onchange=e=>{filter=e.target.selectedIndex;page=0;render()};
+  view.querySelectorAll('.pager button').forEach(b=>b.onclick=()=>{page+=b.className==='back'?-1:1;render();if(view.getBoundingClientRect().top<0)$('nav').scrollIntoView()});
+ }else if(tab===1){
+  const rows=spends.slice(0,58).filter(r=>!grade||r[1]==='ABCD'[grade-1]);
+  view.innerHTML='<h3>Hal Finney’s payment on January 12, 2009</h3><p>Block '+jump(9)+' funded a 10 BTC payment to Hal Finney. Four more payments reduced the change from 40 BTC to 18 BTC.</p><small>Change remaining (BTC) by block</small><div class="chain trail">'+[40,30,29,28,18].map((n,i)=>'<div><b class="mono">'+n+'</b><code>'+jump([170,181,182,183,248][i])+'</code></div>').join(arrow)+'</div><h3>61 BTC in block #496</h3><div class="chain trail"><div><b>1 BTC</b>'+jump(187)+'</div>+<div><b>10 BTC</b>'+jump(248)+'</div>+<div><b>50 BTC</b>'+jump(360)+'</div>'+arrow+'<div><b>61 BTC</b>'+jump(496)+'</div></div><p>The 1 BTC payment from #183 passed through #187. It joined the 10 BTC payment from #248 and the 50 BTC reward from #360 in block #496. The 18 BTC change stayed unspent.</p><div class="row"><h3>'+rows.length+' audited rewards</h3>'+select(['All grades',...Object.entries(grades).map(([k,v])=>k+' · '+v)],grade,'Spend grade')+'</div>'+table(['Reward','Spent (UTC)','Spend block','Inputs','Grade','Recipient or cluster','Transaction ID'],rows.map(([h,g,name,tx,sh,date,vin])=>[jump(h),date.slice(0,19),hash(sh),vin,g+' · '+grades[g],name,'<button data-evidence class="mono link" data-h="'+h+'" title="'+tx+'">'+tx.slice(0,12)+'…</button>']));
+  $('select').onchange=e=>{grade=e.target.selectedIndex;render()}
+ }else{
+  view.innerHTML='<h3>Five lanes from January 2009 to May 2010</h3><p>S5 stopped first. The last two lanes stopped on May 3, 2010, just 15 blocks apart.</p><div class="lane muted"><small>Lane</small><small>Active span</small><small>Blocks</small><small>Last reward</small></div>'+[5,4,3,2,0].map(i=>{
+   const list=byLane['S'+i],a=list[0],b=list.at(-1);
+   return '<div class="lane"><code>S'+i+'</code><div><div class="bar" style="margin-left:'+((Date.parse(a.date.replace(' ','T')+'Z')-1231006505000)/420000000)+'%;width:'+((Date.parse(b.date.replace(' ','T')+'Z')-Date.parse(a.date.replace(' ','T')+'Z'))/420000000)+'%"></div></div><code>'+num(list.length)+'</code><button class="link" data-h="'+b.h+'">'+b.date.slice(0,10)+' · '+hash(b.h)+'</button></div>'
+  }).join('')+'<h3 class="sub">Monthly share of Bitcoin blocks</h3><p>From 79.7% in January 2009 (2,026 of 2,543) to 8.6% in April 2010 (477 of 5,578).</p><canvas id="share" aria-label="Monthly Patoshi share from January 2009 to April 2010"></canvas><div id="month"></div>';
+  share()
+ }
+}
+function share(){
+ const el=$('#share'),{c,w,h}=surface(el),keys=Object.keys(months).sort().slice(0,16),step=(w-42)/16;
+ c.textAlign='right';c.fillStyle=gray;
+ for(let i=0;i<=100;i+=25){const y=12+(100-i)*1.82;line(c,40,y,w,y);c.fillText(i+'%',36,y)}
+ keys.forEach((k,i)=>{
+  const {count,all}=months[k],x=42+step*i,y=182*count/all;c.fillStyle=amber;c.fillRect(x+step*.12,194-y,step*.76,y);
+  c.fillStyle=gray;c.textAlign='center';if(w>720||i%3===0)c.fillText(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i%12],x+step/2,212)
+ });
+ el.onpointermove=e=>{const k=keys[Math.floor((e.offsetX-42)/step)];if(k){const m=months[k];$('#month').textContent=k+' · '+num(m.count)+' of '+num(m.all)+' blocks ('+(100*m.count/m.all).toFixed(1)+'%)'}}
+}
+tabs.forEach((b,i)=>b.onclick=()=>{tab=i;render()});
+window.onresize=()=>{paint();if(tab===2)share()};
+paint();inspect(blocks[30178]);render();
+</script>
+</html>
