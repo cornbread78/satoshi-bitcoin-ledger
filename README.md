@@ -149,4 +149,10 @@ Join reward records by block height and follow payments by transaction ID and ou
 - [Spend audit](docs/SPEND_AUDIT.md) traces the payments, change and disputed spends by transaction.
 - [Limits and sensitivity](docs/LIMITS_AND_SENSITIVITY.md) shows which assumptions move the estimate and by how much.
 
+## Donations
+
+If you found this research useful, Bitcoin donations are welcome:
+
+`bc1qev5sndfeucetuekdnld5luske42k0jdq09h2qr`
+
 [MIT License](LICENSE) · Conor Grogan, 2026
